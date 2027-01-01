@@ -5,7 +5,7 @@ const INFO = [
   {
     id: "titik-temu",
     judul: "Titik Temu Sangkara",
-    tanggal: "Segera hadir",
+    tanggal: "",
     ringkas: "Bazar makanan dan minuman serta olahraga di lapangan voli Puri Indah.",
     isi: [
       "Setelah bazar 8 November dan 13 Desember 2026, Titik Temu Sangkara akan hadir lagi di lapangan voli Puri Indah. Satu tempat untuk jajan, berolahraga, dan bertemu tetangga.",
@@ -16,7 +16,7 @@ const INFO = [
   {
     id: "rapat-anggota",
     judul: "Rapat anggota",
-    tanggal: "Tanggal menyusul",
+    tanggal: "",
     ringkas: "Tempat untuk menyampaikan usulan kegiatan.",
     isi: ["Tulis waktu, tempat, dan hal yang akan dibahas di sini."],
     contoh: true, // hapus baris ini kalau isinya sudah asli
