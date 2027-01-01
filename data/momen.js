@@ -18,7 +18,7 @@ const MOMEN = [
   { video: "video/potong-3.mp4", poster: "video/potong-3.webp", teks: "Stan Sangkara Muda", ke: "titik-temu-desember" },
   { foto: "gambar/kegiatan/regulo-4.webp", fokus: "42% 50%", teks: "Cahaya pagi pertama", ke: "ranu-regulo" },
   { foto: "gambar/kegiatan/bazar-2.webp", fokus: "62% 50%", teks: "Di depan lapak es dan teh", ke: "titik-temu-november" },
-  { foto: "gambar/kegiatan/lomba-2.webp", fokus: "50% 75%", teks: "Menggiring baskom", ke: "lomba-agustusan" },
+  { foto: "gambar/kegiatan/lomba-4.webp", fokus: "50% 85%", teks: "Panitia menyiapkan lomba berikutnya", ke: "lomba-agustusan" },
   { foto: "gambar/kegiatan/regulo-5.webp", fokus: "50% 70%", teks: "Jalan setapak menuju danau", ke: "ranu-regulo" },
   { video: "video/potong-1.mp4", poster: "video/potong-1.webp", teks: "Yuk, keliling bazar", ke: "titik-temu-desember" },
   { foto: "gambar/kegiatan/bazar-4.webp", fokus: "56% 50%", teks: "Jajan dulu, mengobrol kemudian", ke: "titik-temu-november" },
