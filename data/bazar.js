@@ -5,8 +5,8 @@ const BAZAR_DATA = {
   // BUKA ATAU TUTUP PENDAFTARAN. true = dibuka, false = ditutup.
   // Kalau Google Sheets sudah terhubung (lihat PANDUAN.md), semua isian di bagian ini
   // diatur dari tab "Pengaturan" di Sheets, jadi tidak perlu mengubah file ini lagi.
-  buka: false,
-  tanggal: "", // tanggal bazar, contoh: "Minggu, 7 Februari 2027"
+  buka: true,
+  tanggal: "Minggu 10 Januari 2027", // tanggal bazar, contoh: "Minggu, 7 Februari 2027"
   sewa: 20000, // harga sewa satu lapak, angka saja, contoh: 50000
   batasJam: 24, // batas bayar dalam jam setelah mendaftar, contoh: 24. Isi 0 kalau tanpa batas.
   // Cara bayar. Satu baris untuk satu rekening atau dompet digital.
