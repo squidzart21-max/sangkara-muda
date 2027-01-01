@@ -214,11 +214,11 @@
   </div>
 </dialog>
 
-<script src="data/pengaturan.js"></script>
-<script src="data/info.js"></script>
-<script src="data/portofolio.js"></script>
-<script src="data/momen.js"></script>
-<script src="data/bazar.js"></script>
+<script>
+  // Isi folder data selalu diambil yang terbaru, bukan simpanan browser
+  for (const n of ["pengaturan", "info", "portofolio", "momen", "bazar"])
+    document.write('<script src="data/' + n + '.js?v=' + Date.now() + '"><\/script>');
+</script>
 <script src="bazar.js"></script>
 <script src="pustaka/photoswipe.umd.min.js"></script>
 <script src="script.js"></script>

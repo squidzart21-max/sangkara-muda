@@ -26,6 +26,8 @@
 3. Ganti `id`, judul, tanggal, bidang, foto, dan isinya. Hapus baris `video` dan `reels` kalau tidak ada.
 4. Untuk video, simpan di folder `video`. Usahakan di bawah 15 MB. GitHub menolak file di atas 100 MB.
 
+Isi folder `data` selalu diambil yang terbaru setiap website dibuka. Foto yang diganti dengan nama file sama bisa terlambat muncul sekitar 10 menit, jadi lebih aman memakai nama baru.
+
 Kalau halaman mendadak kosong, biasanya ada koma atau tanda kutip yang terhapus. VS Code menandainya dengan garis merah.
 
 ## Foto
