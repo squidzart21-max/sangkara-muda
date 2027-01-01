@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#e9daca">
 <link rel="icon" href="gambar/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="pustaka/photoswipe.css">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <!-- Logo. Tidak perlu diubah. -->
@@ -164,7 +164,7 @@
                 <legend id="bazar-terpilih" aria-live="polite">Pilih lapakmu</legend>
                 <p id="bazar-letak"></p>
                 <div class="nomor" id="bazar-nomor" role="radiogroup" aria-label="Nomor lapak"></div>
-                <p class="arah">Nomor 1 paling selatan, nomor 10 paling utara.</p>
+                <p class="arah">Nomor 1 paling selatan, nomor 10 paling utara. <strong id="bazar-khusus"></strong></p>
               </fieldset>
               <fieldset>
                 <div class="dua">
@@ -217,7 +217,7 @@
   for (const n of ["pengaturan", "info", "portofolio", "momen", "bazar"])
     document.write('<script src="data/' + n + '.js?v=' + Date.now() + '"><\/script>');
 </script>
-<script src="bazar.js?v=2"></script>
+<script src="bazar.js?v=3"></script>
 <script src="pustaka/photoswipe.umd.min.js"></script>
 <script src="script.js?v=2"></script>
 </body>

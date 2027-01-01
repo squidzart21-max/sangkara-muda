@@ -280,6 +280,8 @@ dialog::backdrop { background: none; }
 .nomor label:hover { background: #3c1b1a; }
 .nomor small { margin-top: 3px; font-size: .82rem; font-weight: 550; }
 .nomor input:disabled + label { background: var(--krem); color: var(--zaitun); cursor: not-allowed; }
+.nomor input:disabled + .milik { background: var(--krem-muda); color: var(--merah); box-shadow: inset 0 0 0 2px var(--merah); }
+.nomor .milik small { font-size: .74rem; font-weight: 650; }
 .nomor input:checked + label { background: var(--merah); color: #fff; }
 .nomor input:focus-visible + label { outline: 3px solid var(--coklat); outline-offset: 3px; }
 .arah { font-size: .95rem; }
@@ -367,3 +369,4 @@ dialog::backdrop { background: none; }
 }
 @media (max-width: 860px) and (min-width: 561px) { .menu .k-tentang, .menu .k-kontak { aspect-ratio: 1.6; } .menu .k-kontak .hias { bottom: -12%; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (max-width: 560px) { .nomor .milik small { font-size: .64rem; } }

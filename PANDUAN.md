@@ -76,6 +76,7 @@ Isi `buka`, `tanggal`, `sewa`, dan `caraBayar` di `data/bazar.js`, serta nomor W
 Setelah website online, file ini bisa diubah dari HP: buka repo di github.com, pilih `data/bazar.js`, ketuk ikon pensil, ubah isinya, lalu **Commit changes**. Website ikut berubah dalam beberapa menit.
 - Membuka atau menutup pendaftaran: `buka: true,` atau `buka: false,`
 - Menandai lapak yang sudah dipesan: `terisi: [2, 7],`
+- Lapak milik sendiri yang tidak bisa dipesan: `khusus: { 6: "Sangkara Muda" },`
 - Bazar baru: kosongkan lagi menjadi `terisi: [],` lalu ganti `tanggal`
 
 ## Meng-online-kan dengan GitHub Pages

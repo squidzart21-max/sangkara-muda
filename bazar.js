@@ -6,6 +6,8 @@ const BAZAR = (() => {
   const tenang = matchMedia("(prefers-reduced-motion: reduce)");
   const W = { krem: "#e9daca", coklat: "#532827", merah: "#9a0202", muda: "#f7f0e8", pasir: "#cdb9a4", zaitun: "#6d6130" };
   const terisi = new Set(D.terisi);
+  const khusus = new Map(Object.entries(D.khusus || {}).map(([n, t]) => [Number(n), t])); // lapak dengan pemilik tetap
+  const tertutup = (no) => terisi.has(no) || khusus.has(no);
   let pilih = null, adegan = null, terbuka = false;
 
   /* =================== DENAH 3D =================== */
@@ -304,10 +306,10 @@ const BAZAR = (() => {
       const tex = papan(768, 150, (c, teks, w) => { c.fillStyle = w; c.fillRect(0, 0, 768, 150); c.fillStyle = "#fff"; tulis(c, teks, 384, 78, 700, 88); });
       const depan = new T.MeshLambertMaterial({ map: tex });
       const nama = benda(balok(2.9, 0.57, 0.1), [0, 1, 2, 3, 4, 5].map((k) => (k === 4 ? depan : m1)), 0, 2.32, 1.98, g);
-      const texNo = papan(160, 160, (c, no, w) => { c.beginPath(); c.arc(80, 80, 72, 0, 7); c.fillStyle = w; c.fill(); c.lineWidth = 8; c.strokeStyle = W.muda; c.stroke(); c.fillStyle = "#fff"; tulis(c, String(no), 80, 81, 110, 88); });
+      const texNo = papan(160, 160, (c, no, w, milik) => { c.beginPath(); c.arc(80, 80, 70, 0, 7); c.fillStyle = milik ? W.muda : w; c.fill(); c.lineWidth = milik ? 14 : 8; c.strokeStyle = milik ? W.merah : W.muda; c.stroke(); c.fillStyle = milik ? W.merah : "#fff"; tulis(c, String(no), 80, 81, 110, 88); });
       const pin = new T.Sprite(new T.SpriteMaterial({ map: texNo, depthTest: false, transparent: true })); pin.position.y = 4.85; pin.renderOrder = 5; g.add(pin);
       const kena = new T.Mesh(geoKena, new T.MeshBasicMaterial({ visible: false })); kena.position.y = 2.3; g.add(kena);
-      const t = { l, luar, g, m1, isi, penjual, tex, nama, texNo, pin, kena, naik: 0, besar: 1, sentak: 0 };
+      const t = { l, luar, g, m1, m2, isi, penjual, tex, nama, texNo, pin, kena, naik: 0, besar: 1, sentak: 0 };
       kena.userData.tenda = t;
       berdiri(luar, 0.45 + i * 0.09);
       return t;
@@ -317,11 +319,12 @@ const BAZAR = (() => {
       : /\b(baju|kaos|hijab|jilbab|sepatu|sandal|tas|topi|mainan|boneka|buku|kerajinan|aksesori\w*|gelang|kalung|tanaman|bunga|lukisan|stiker|batik|pakaian|thrift\w*)\b/i.test(t) ? "Barang" : "Makanan";
     function perbarui(isian) {
       for (const t of tenda) {
-        const aktif = pilih === t.l.no, penuh = terisi.has(t.l.no) && !aktif;
-        const w = aktif ? W.merah : penuh ? "#7a6d3c" : W.coklat;
+        const aktif = pilih === t.l.no, milik = khusus.get(t.l.no), penuh = tertutup(t.l.no) && !aktif;
+        const w = aktif || milik ? W.merah : penuh ? "#7a6d3c" : W.coklat;
         t.m1.color.set(w);
-        t.texNo.gambar(t.l.no, w);
-        t.tex.gambar(aktif ? isian.jualan || "Lapak " + t.l.no : penuh ? "Terisi" : "Lapak " + t.l.no, w);
+        t.m2.color.set(milik ? W.coklat : W.muda);
+        t.texNo.gambar(t.l.no, w, milik);
+        t.tex.gambar(aktif ? isian.jualan || "Lapak " + t.l.no : milik ? milik : penuh ? "Terisi" : "Lapak " + t.l.no, w);
         t.penjual.visible = aktif || penuh;
         const j = aktif ? tebak(isian.jualan) : penuh ? ["Makanan", "Minuman", "Barang"][t.l.no % 3] : "";
         if (t.jenis !== j) { t.jenis = j; j ? dagangan(t.isi, j) : t.isi.clear(); }
@@ -369,7 +372,7 @@ const BAZAR = (() => {
         if (Math.abs(d) > 6 && !tekan.geser) { tekan.geser = true; el.setPointerCapture(e.pointerId); }
         if (tekan.geser && pilih === null && setengah() < UJUNG) { const b = UJUNG - setengah(); jalur = Math.max(-b, Math.min(b, tekan.jalur - (d / lebar) * setengah() * 2.1)); }
         else if (tekan.geser) seretTuju = Math.max(-0.75, Math.min(0.75, tekan.awal - (d / lebar) * 2));
-      } else if (e.pointerType === "mouse") { sorot = cari(e); el.style.cursor = sorot && !terisi.has(sorot.l.no) ? "pointer" : "grab"; }
+      } else if (e.pointerType === "mouse") { sorot = cari(e); el.style.cursor = sorot && !tertutup(sorot.l.no) ? "pointer" : "grab"; }
     });
     el.addEventListener("pointerup", (e) => {
       if (tekan && !tekan.geser) { const t = cari(e); if (t) pilihLapak(t.l.no); }
@@ -399,7 +402,7 @@ const BAZAR = (() => {
       kamera.position.set(pandang.x + Math.sin(p) * Math.cos(a) * pandang.jarak, pandang.y + Math.sin(a) * pandang.jarak, pandang.z + Math.cos(p) * Math.cos(a) * pandang.jarak);
       kamera.lookAt(V0.set(pandang.x, pandang.y, pandang.z));
       for (const t of tenda) {
-        const aktif = pilih === t.l.no, kena = sorot === t && !terisi.has(t.l.no);
+        const aktif = pilih === t.l.no, kena = sorot === t && !tertutup(t.l.no);
         t.naik += ((kena && !aktif ? 0.45 : 0) - t.naik) * h(10);
         const s = detik - t.sentak, goyang = diam || s > 1.3 ? 0 : Math.exp(-4 * s) * Math.sin(13 * s);
         t.g.position.y = t.naik + Math.max(0, goyang) * 0.9;
@@ -472,21 +475,22 @@ const BAZAR = (() => {
   }
   function gambarNomor() {
     $("bazar-nomor").innerHTML = D.lapak.map((l) => {
-      const penuh = terisi.has(l.no);
-      return `<input type="radio" name="lapak" id="lapak-${l.no}" value="${l.no}"${penuh ? " disabled" : ""}${pilih === l.no ? " checked" : ""}><label for="lapak-${l.no}">${l.no}${penuh ? "<small>terisi</small>" : ""}</label>`;
+      const milik = khusus.get(l.no), penuh = tertutup(l.no);
+      return `<input type="radio" name="lapak" id="lapak-${l.no}" value="${l.no}"${penuh ? " disabled" : ""}${pilih === l.no ? " checked" : ""}><label for="lapak-${l.no}"${milik ? ' class="milik"' : ""}>${l.no}${milik ? `<small>${bersih(milik.split(" ")[0])}</small>` : penuh ? "<small>terisi</small>" : ""}</label>`;
     }).join("");
+    $("bazar-khusus").textContent = [...khusus].map(([n, t]) => `Lapak ${n} khusus untuk ${t}.`).join(" ");
   }
   function keterangan() {
-    const l = lapak(pilih), sisa = D.lapak.filter((k) => !terisi.has(k.no)).length;
+    const l = lapak(pilih), umum = D.lapak.filter((k) => !khusus.has(k.no)), sisa = umum.filter((k) => !terisi.has(k.no)).length;
     $("bazar-terpilih").textContent = l ? "Lapak " + l.no : "Pilih lapakmu";
-    $("bazar-letak").textContent = l ? l.letak : sisa ? `${sisa} dari ${D.lapak.length} lapak masih kosong.` : "Semua lapak sudah terisi.";
+    $("bazar-letak").textContent = l ? l.letak : sisa ? `${sisa} dari ${umum.length} lapak masih kosong.` : "Semua lapak sudah terisi.";
     $("bazar-semua").hidden = !l;
     $("bazar-petunjuk").hidden = !!l;
     $("bazar-kirim").textContent = l ? "Daftar lapak " + l.no : "Daftar bazar";
   }
   function pilihLapak(no) {
-    if (no !== null && (terisi.has(no) || !lapak(no) || form.hidden)) {
-      if (terisi.has(no) && !form.hidden) pesan(`Lapak ${no} sudah terisi. Pilih nomor lain.`);
+    if (no !== null && (tertutup(no) || !lapak(no) || form.hidden)) {
+      if (tertutup(no) && !form.hidden) pesan(khusus.has(no) ? `Lapak ${no} khusus untuk ${khusus.get(no)}. Pilih nomor lain.` : `Lapak ${no} sudah terisi. Pilih nomor lain.`);
       return;
     }
     pilih = no;
@@ -685,7 +689,7 @@ const BAZAR = (() => {
     const d = JSON.parse(sessionStorage.getItem(KUNCI));
     if (d) {
       for (const n of ["nama", "kontak", "jualan"]) form.elements[n].value = d[n] || "";
-      if (lapak(d.pilih) && !terisi.has(d.pilih)) pilih = d.pilih;
+      if (lapak(d.pilih) && !tertutup(d.pilih)) pilih = d.pilih;
     }
   } catch {}
   try {

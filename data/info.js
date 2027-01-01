@@ -9,7 +9,7 @@ const INFO = [
     ringkas: "Bazar makanan dan minuman serta olahraga di lapangan voli Puri Indah.",
     isi: [
       "Titik Temu Sangkara hadir lagi di lapangan voli Puri Indah. Satu tempat untuk jajan, berolahraga, dan bertemu tetangga.",
-      "Pendaftaran lapak sudah dibuka. Ada 10 lapak, sewanya Rp20.000 per lapak.",
+      "Pendaftaran lapak sudah dibuka. Ada 9 lapak yang bisa dipesan, sewanya Rp20.000 per lapak.",
     ],
     bazar: true, // menampilkan tombol Daftar bazar
   },

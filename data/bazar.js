@@ -18,6 +18,10 @@ const BAZAR_DATA = {
   // Kalau Google Sheets sudah terhubung (lihat PANDUAN.md), nomor dari sana ditambahkan otomatis.
   terisi: [],
 
+  // Lapak yang sudah punya pemilik tetap dan tidak bisa dipesan. Tendanya berwarna merah coklat.
+  // Lapak 6 milik Sangkara Muda. Kalau tidak ada, tulis: khusus: {},
+  khusus: { 6: "Sangkara Muda" },
+
   // Letak lapak: satu baris lurus di samping lapangan, sepanjang lapangannya. Nomor 1 paling selatan, nomor 10 paling utara.
   // x = selatan (-) ke utara (+), z = menjauh (-) atau mendekat (+) ke lapangan, hadap = arah hadap dalam derajat.
   // Menambah lapak: salin satu baris, lalu ganti nomor dan letaknya.
