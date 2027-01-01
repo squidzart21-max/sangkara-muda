@@ -36,7 +36,9 @@ Kalau halaman mendadak kosong, biasanya ada koma atau tanda kutip yang terhapus.
 - Penampil foto memakai PhotoSwipe (lisensi MIT): https://github.com/dimsemenov/PhotoSwipe
 
 ## Pendaftaran bazar
-Alurnya: pendaftar memilih lapak dan mengisi data, WhatsApp terbuka dengan pesan yang sudah terisi, lalu website menampilkan harga sewa dan cara bayarnya. Pendaftar tetap harus menekan **kirim** di WhatsApp.
+Ada dua cara kerja:
+- **Tanpa Google Sheets.** WhatsApp pendaftar terbuka dengan pesan yang sudah terisi, lalu pendaftar menekan kirim. Karena dikirim dari WhatsApp-nya sendiri, isi pesannya masih bisa diubah.
+- **Dengan Google Sheets.** Data langsung masuk ke Sheets dan dikabarkan ke panitia oleh sistem. Pendaftar tidak bisa mengubahnya. WhatsApp hanya dipakai untuk mengirim bukti bayar.
 
 ### Menghubungkan Google Sheets (satu kali saja)
 1. Masuk ke akun Google organisasi, lalu buat Google Sheets baru.
@@ -46,6 +48,13 @@ Alurnya: pendaftar memilih lapak dan mengisi data, WhatsApp terbuka dengan pesan
 5. Isi **Execute as: Me** dan **Who has access: Anyone**, lalu klik **Deploy**.
 6. Salin link yang berakhiran `/exec` ke `linkPendaftaran` di `data/pengaturan.js`.
 7. Isi tab **Pengaturan**, pilih **BUKA**, lalu coba daftar sekali. Setelah itu ubah statusnya menjadi **Batal**.
+
+### WhatsApp otomatis ke penanggung jawab
+Perlu Google Sheets yang sudah terhubung dan satu layanan pengirim. Nama dan nomor pendaftar ikut melewati layanan itu.
+- **CallMeBot**: gratis, untuk pemakaian pribadi, dan hanya mengirim ke nomor yang mendaftar. Dari HP penanggung jawab, ikuti langkah di https://www.callmebot.com/blog/free-api-whatsapp-messages/ lalu isi kuncinya di **Kunci CallMeBot**.
+- **Fonnte**: perlu nomor WhatsApp lain sebagai pengirim. Daftar di https://fonnte.com lalu isi tokennya di **Token Fonnte**.
+
+Setelah diisi, jalankan fungsi **cobaKabar** di Apps Script. Di tab **Pendaftar**, kolom **Kabar ke panitia** menunjukkan apakah kabarnya terkirim. Kunci dan token bersifat rahasia: simpan hanya di Sheets, jangan di GitHub.
 
 ### Setiap ada bazar baru
 Semua dilakukan di tab **Pengaturan**, bisa dari aplikasi Google Sheets di HP.

@@ -550,16 +550,20 @@ const BAZAR = (() => {
   }
 
   /* ---------- Setelah mendaftar: pesan WhatsApp dan pembayaran ---------- */
-  const ringkas = (p) => [
-    `Halo, saya ${p.terkirim ? "sudah memesan" : "ingin memesan"} lapak di ${D.acara}.`, "",
+  // Dengan Google Sheets, data dikirim langsung oleh sistem, jadi pendaftar tidak bisa mengubahnya.
+  // Tanpa Sheets, data dikirim dari WhatsApp pendaftar.
+  const ringkas = (p) => (p.terkirim ? [
+    `Halo, saya ${p.nama}. Ini bukti pembayaran lapak ${p.lapak} ${D.acara}${p.tanggal ? ", " + p.tanggal : ""}.`,
+  ] : [
+    `Halo, saya ingin memesan lapak di ${D.acara}.`, "",
     p.tanggal && `Bazar: ${p.tanggal}`,
     `Nama: ${p.nama}`,
     `Lapak: nomor ${p.lapak} (${lapak(p.lapak).letak.toLowerCase()})`,
     `Jualan: ${p.jualan}`,
     `WhatsApp: ${p.whatsapp}`,
     p.sewa && `Sewa lapak: ${rupiah(p.sewa)}`, "",
-    p.terkirim ? "Bukti pembayaran akan saya kirim di chat ini." : "Apakah lapaknya masih kosong? Setelah dikonfirmasi, saya kirim bukti pembayarannya di sini.",
-  ].filter((x) => x === "" || x).join("\n").replace(/\n{3,}/g, "\n\n");
+    "Apakah lapaknya masih kosong? Setelah dikonfirmasi, saya kirim bukti pembayarannya di sini.",
+  ]).filter((x) => x === "" || x).join("\n").replace(/\n{3,}/g, "\n\n");
   const linkWa = (p) => "https://wa.me/" + encodeURIComponent(p.wa || "") + "?text=" + encodeURIComponent(ringkas(p));
   function waktu(ms) {
     const t = new Date(ms);
@@ -581,9 +585,11 @@ const BAZAR = (() => {
   function gambarPesanan() {
     const p = pesanan;
     $("hasil-judul").textContent = p.terkirim ? `Lapak ${p.lapak} sudah dipesan untukmu` : `Selesaikan pesanan lapak ${p.lapak}`;
-    $("hasil-teks").textContent = p.terkirim ? "Tinggal tiga langkah lagi." : "Lapak ini belum dikunci sampai panitia menerima pesanmu.";
-    $("hasil-data").textContent = ringkas(p);
-    $("hasil-wa").href = linkWa(p);
+    $("hasil-teks").textContent = p.terkirim ? "Datamu sudah masuk ke panitia. Tinggal dua langkah lagi." : "Lapak ini belum dikunci sampai panitia menerima pesanmu.";
+    $("langkah-kirim").hidden = p.terkirim;
+    $("hasil-wa-bukti").hidden = !p.terkirim;
+    $("hasil-wa").href = $("hasil-wa-bukti").href = linkWa(p);
+    $("hasil-bukti").textContent = (p.terkirim ? "Lampirkan foto buktinya di chat WhatsApp panitia." : "Kirim di chat WhatsApp yang sama.") + " Lapakmu pasti setelah panitia menerima pembayaran.";
     $("hasil-ubah").hidden = p.terkirim;
     $("hasil-lagi").hidden = !p.terkirim;
     gambarBayar(p);
@@ -601,8 +607,8 @@ const BAZAR = (() => {
     $("hasil-judul").focus();
     const isiPopup = $("popup-isi");
     isiPopup.scrollTop = innerWidth > 860 ? 0 : isiPopup.scrollTop + $("bazar-hasil").getBoundingClientRect().top - isiPopup.getBoundingClientRect().top - 12;
-    // WhatsApp dibuka langsung. Kalau browser menahannya, tombolnya tetap ada di langkah pertama.
-    window.open(linkWa(pesanan), "_blank", "noopener");
+    // Tanpa Sheets, WhatsApp dibuka langsung. Kalau browser menahannya, tombolnya tetap ada di langkah pertama.
+    if (!terkirim) window.open(linkWa(pesanan), "_blank", "noopener");
   }
   async function ambilTerisi() {
     if (!P.linkPendaftaran) return;
@@ -673,7 +679,6 @@ const BAZAR = (() => {
     tombol.textContent = ok ? "Tersalin" : "Tekan lama teksnya";
     setTimeout(() => (tombol.textContent = semula), 2600);
   }
-  $("hasil-salin").addEventListener("click", (e) => salin(ringkas(pesanan), e.currentTarget, $("hasil-data")));
   $("hasil-bayar").addEventListener("click", (e) => { const b = e.target.closest("[data-salin]"); if (b) salin(b.dataset.salin, b, b.previousElementSibling); });
 
   try {

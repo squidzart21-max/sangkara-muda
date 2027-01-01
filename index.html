@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#e9daca">
 <link rel="icon" href="gambar/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="pustaka/photoswipe.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <!-- Logo. Tidak perlu diubah. -->
@@ -182,13 +182,10 @@
               <h3 id="hasil-judul" tabindex="-1"></h3>
               <p id="hasil-teks"></p>
               <ol class="langkah">
-                <li>
-                  <h4>Kirim pesan ini ke panitia</h4>
-                  <div class="aksi">
-                    <a class="tombol merah" id="hasil-wa" target="_blank" rel="noopener">Kirim lewat WhatsApp</a>
-                    <button class="tombol garis" type="button" id="hasil-salin">Salin pesan</button>
-                  </div>
-                  <pre id="hasil-data"></pre>
+                <li id="langkah-kirim">
+                  <h4>Kirim pendaftaranmu ke panitia</h4>
+                  <p>WhatsApp terbuka otomatis. Tekan kirim di sana. Kalau belum terbuka, pakai tombol ini.</p>
+                  <a class="tombol merah" id="hasil-wa" target="_blank" rel="noopener">Kirim lewat WhatsApp</a>
                 </li>
                 <li>
                   <h4>Bayar sewa lapak</h4>
@@ -196,7 +193,8 @@
                 </li>
                 <li>
                   <h4>Kirim bukti bayarnya</h4>
-                  <p>Kirim di chat WhatsApp yang sama. Lapakmu pasti setelah panitia menerima pembayaran.</p>
+                  <p id="hasil-bukti"></p>
+                  <a class="tombol merah" id="hasil-wa-bukti" target="_blank" rel="noopener">Kirim bukti bayar</a>
                 </li>
               </ol>
               <button class="tautan" type="button" id="hasil-lagi">Daftar lapak lain</button>
@@ -219,8 +217,8 @@
   for (const n of ["pengaturan", "info", "portofolio", "momen", "bazar"])
     document.write('<script src="data/' + n + '.js?v=' + Date.now() + '"><\/script>');
 </script>
-<script src="bazar.js"></script>
+<script src="bazar.js?v=2"></script>
 <script src="pustaka/photoswipe.umd.min.js"></script>
-<script src="script.js"></script>
+<script src="script.js?v=2"></script>
 </body>
 </html>
