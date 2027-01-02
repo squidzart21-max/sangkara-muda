@@ -98,7 +98,10 @@
     garis.forEach((e, i) => (e.style.scale = i === 2 || i === 3 || (i > 3 && !baris) ? `1 ${g}` : `${g} 1`));
     const f = (ms / 1500) % 2, m = f < 1 ? f : 2 - f, a = .22 + m * .56, ly = .5 + Math.sin(ms / 2600) * .2, naik = Math.sin(Math.PI * m) * Math.min(90, H * .11);
     $("bola").style.transform = baris ? `translate(${L.x + ly * L.w + naik * .5}px,${L.y + a * L.h}px) scale(${g * (1 + naik / 140)})` : `translate(${L.x + a * L.w}px,${L.y + ly * L.h - naik}px) scale(${g * (1 + naik / 200)})`;
-    kata.forEach((k, i) => tampil(k, jepit(1 - (Math.abs(s - i) - .06) * 5), (i - s) * 46));
+    kata.forEach((k, i) => {
+      const o = jepit(1 - (Math.abs(s - i) - .06) * 3.4) * (i ? 1 : jepit((masukLayar - .45) / .55));
+      tampil(k, jepit(o * 3)); berdiri(katanya[i], diam.matches ? 1 : o);
+    });
     $("kabut").style.opacity = Math.max(jepit(1 - Math.abs(s - 1) * 3), jepit(1 - Math.abs(s - 3) * 4));
 
     // Papan keterangan di atas denah 3D
@@ -111,7 +114,7 @@
       }
     }
     const ajak = jepit((q - .9) * 14);
-    tampil(papanAjak, ajak);
+    tampil(papanAjak, ajak); berdiri(kataAjak, diam.matches ? 1 : ajak);
     papanAjak.style.transform = W > 860 ? `translate(${(1 - ajak) * -40}px,-50%)` : `translateY(${(1 - ajak) * 40}px)`;
   }
 
@@ -228,15 +231,18 @@
     });
   }
   const bukaMenu = () => {
-    gg.classList.add("melayang"); document.body.style.overflow = "hidden"; tombolMenu.setAttribute("aria-expanded", "true");
+    gg.classList.add("melayang"); gg.style.transform = ""; document.body.style.overflow = "hidden"; tombolMenu.setAttribute("aria-expanded", "true");
     gg.setAttribute("role", "dialog"); gg.setAttribute("aria-modal", "true");
     bentang = false; remi.concat(tangan).forEach((e) => (e.style.transition = "none")); tataKartu(); gg.offsetWidth;
-    remi.concat(tangan).forEach((e) => (e.style.transition = "")); bentang = true; tataKartu(); $("menu-tutup").focus({ preventScroll: true });
+    remi.concat(tangan).forEach((e) => (e.style.transition = "")); bentang = true; tataKartu(); berdiri(kataMenu, 1);
+    if (!diam.matches) kataMenu.forEach((k, i) => k.animate([{ transform: "perspective(700px) translateY(.5em) rotateX(-88deg)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 620, delay: 120 + i * 80, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }));
+    $("menu-tutup").focus({ preventScroll: true });
   };
   const tutupMenu = (fokus) => {
     if (!gg.classList.contains("melayang")) return;
     gg.classList.remove("melayang"); document.body.style.overflow = ""; tombolMenu.setAttribute("aria-expanded", "false");
     gg.removeAttribute("role"); gg.removeAttribute("aria-modal"); sorot = -1; tataKartu();
+    gerakan.y = -1; // lipatan gulir dihitung ulang
     if (fokus) tombolMenu.focus({ preventScroll: true });
   };
   tombolMenu.addEventListener("click", bukaMenu);
@@ -255,6 +261,61 @@
     l.addEventListener("click", () => setTimeout(() => tutupMenu(false), 720)); // setelah pop-up menutupi layar
   });
 
+  /* ================= 4. Efek gulir: halaman dan judul berdiri seperti buku pop-up ================= */
+  // Judul dipecah per kata (atau per huruf) supaya bisa berdiri bergantian
+  const pecah = (el, huruf) => {
+    const isi = huruf ? [...el.textContent] : el.textContent.split(" ");
+    el.replaceChildren(...isi.flatMap((t, i) => {
+      const k = document.createElement("span"); k.className = "lipat"; k.textContent = t === " " ? "\u00a0" : t;
+      return huruf || !i ? [k] : [" ", k];
+    }));
+    return [...el.children];
+  };
+  const berdiri = (bagian2, u) => {
+    const n = bagian2.length, beda = Math.min(.18, .6 / n), lama = 1 - beda * (n - 1);
+    bagian2.forEach((k, i) => {
+      const t = jepit((u - i * beda) / lama), e = 1 - (1 - t) ** 3;
+      k.style.transform = e < 1 ? `perspective(700px) translateY(${(1 - e) * .5}em) rotateX(${(e - 1) * 88}deg)` : "";
+      k.style.opacity = jepit(t * 3);
+    });
+  };
+  const katanya = kata.map((k) => pecah(k.querySelector("h2")));
+  const hurufMeja = pecah(meja.querySelector(".meja-judul"), true), kataMenu = pecah(gg.querySelector("h2")), kataAjak = pecah(papanAjak.querySelector("h2"));
+  const pembuka = document.querySelector(".pembuka"), teksPembuka = pembuka.querySelector(".pembuka-teks");
+  const [tAtas, tTengah, tBawah] = [".atas", ".tengah", ".bawah"].map((n) => $("logo-besar").querySelector(n));
+  const kepala = document.querySelector(".kepala"), bolaGulir = document.createElement("i");
+  bolaGulir.className = "bola-gulir"; kepala.append(bolaGulir);
+  const atasnya = (el) => { let y = 0; for (; el; el = el.offsetParent) y += el.offsetTop; return y; };
+  // Seberapa jauh sebuah bagian sudah masuk layar: 0 baru menyentuh bawah layar, 1 sudah berdiri penuh
+  const masuknya = (el, y) => jepit((y + innerHeight - atasnya(el)) / (innerHeight * .82));
+  const lipat = (el, p) => { const e = 1 - (1 - p) ** 2; el.style.transform = p < 1 ? `perspective(1300px) rotateX(${(1 - e) * 58}deg) scale(${.9 + .1 * e})` : ""; };
+  const gerakan = { y: -1, putar: 0, lompat: 0, v: 0 };
+  let masukLayar = 1;
+  function efekGulir() {
+    const y = scrollY, beda = gerakan.y < 0 ? 0 : y - gerakan.y;
+    // Bola voli menggelinding di tepi header, melompat kalau gulirannya cepat
+    const ujung = jepit(y / Math.max(1, document.documentElement.scrollHeight - innerHeight)), ruang = kepala.clientWidth - 64;
+    if (!diam.matches) {
+      if (Math.abs(beda) > 60 && gerakan.lompat === 0) gerakan.v = 3.4;
+      gerakan.lompat = Math.max(0, gerakan.lompat + gerakan.v); gerakan.v = gerakan.lompat ? gerakan.v - .34 : 0;
+    }
+    bolaGulir.style.transform = `translate(${ujung * ruang}px,${-gerakan.lompat}px) rotate(${diam.matches ? 0 : (ujung * ruang) / 9}rad)`;
+    if (y === gerakan.y && innerHeight === gerakan.h) return;
+    gerakan.y = y; gerakan.h = innerHeight;
+    if (diam.matches) {
+      [layar, meja, gg, teksPembuka].forEach((e) => (e.style.transform = e.style.opacity = "")); masukLayar = 1;
+      [tAtas, tTengah, tBawah].forEach((e) => (e.style.translate = ""));
+      [hurufMeja, kataMenu].forEach((k) => berdiri(k, 1)); return;
+    }
+    // Pembuka: tangan di logo membuka dan melepas pemudanya ke lapangan
+    const keluar = jepit(y / (pembuka.offsetHeight * .9));
+    tAtas.style.translate = `0 ${-keluar * 16}%`; tBawah.style.translate = `0 ${keluar * 16}%`; tTengah.style.translate = `0 ${keluar * 95}%`;
+    teksPembuka.style.transform = keluar ? `translateY(${keluar * 70}px)` : "";
+    masukLayar = masuknya(bagian, y); lipat(layar, masukLayar);
+    const m = masuknya(meja, y); lipat(meja, m); berdiri(hurufMeja, jepit((m - .35) / .65));
+    if (!gg.classList.contains("melayang")) { const g = masuknya(gg.parentElement, y); lipat(gg, g); berdiri(kataMenu, jepit((g - .4) / .6)); }
+  }
+
   /* ================= Putaran ================= */
   const mata = new IntersectionObserver((es) => es.forEach(({ target, isIntersecting }) => {
     if (target === meja && isIntersecting && cetak[0]?.mulai === Infinity) {
@@ -267,6 +328,7 @@
   mata.observe(meja); mata.observe(gg);
   meja.querySelectorAll("video").forEach((v) => { v.muted = true; mata.observe(v); });
   function putaran(ms) {
+    efekGulir();
     const r1 = bagian.getBoundingClientRect(), r2 = meja.getBoundingClientRect();
     lukisLayar.aktif = r1.bottom > 0 && r1.top < innerHeight * 1.2;
     if (lukisLayar.aktif || lukisLayar.lalu) lukisLayar(ms);
