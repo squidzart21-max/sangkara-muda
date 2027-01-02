@@ -1,14 +1,20 @@
-// MOMEN di halaman depan.
+// MOMEN di halaman depan: foto lapangan dan meja foto.
 // ke = id kegiatan di data/portofolio.js.
 
-// Foto ramai-ramai yang tampil paling besar. Pakai tiga foto: yang pertama jadi foto utama.
+// Dua foto penuh yang muncul dari petak lapangan saat halaman depan digulir.
+const LAPANGAN = [
+  { foto: "gambar/kegiatan/bareng-1.webp", fokus: "50% 62%", teks: "Agustus, semua berkumpul di sini" },
+  { foto: "gambar/kegiatan/bazar-1.webp", fokus: "50% 50%", teks: "Lalu datang hari bazar" },
+];
+
+// Foto ramai-ramai yang ditaruh paling atas dan paling besar di meja foto.
 const SOROTAN = [
   { foto: "gambar/kegiatan/bareng-1.webp", fokus: "50% 60%", teks: "Foto bersama di HUT RI ke-81", ke: "lomba-agustusan" },
   { foto: "gambar/kegiatan/regulo-1.webp", fokus: "50% 78%", teks: "Pagi di tepi Ranu Regulo", ke: "ranu-regulo" },
   { foto: "gambar/kegiatan/regulo-2.webp", fokus: "60% 40%", teks: "Satu foto, semua masuk", ke: "ranu-regulo" },
 ];
 
-// Jalur yang digeser. Isi "foto" untuk gambar, atau "video" untuk potongan video tanpa suara.
+// Foto lain di meja. Isi "foto" untuk gambar, atau "video" untuk potongan video tanpa suara.
 const MOMEN = [
   { foto: "gambar/kegiatan/bareng-2.webp", fokus: "50% 40%", teks: "Semangat sampai ke ujung jari", ke: "lomba-agustusan" },
   { foto: "gambar/kegiatan/lomba-1.webp", fokus: "50% 70%", teks: "Semua menahan napas", ke: "lomba-agustusan" },

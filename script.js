@@ -32,51 +32,10 @@
   semua("[data-ig]").forEach((a) => (a.href = linkIg));
   semua("[data-ig-nama]").forEach((e) => (e.textContent = "@" + P.instagram));
   $("kaki-lokasi").textContent = P.lokasi;
-  $("sampul-mini").innerHTML = PORTOFOLIO.slice(0, 3).map(sampul).join("");
   if (INFO[0]) {
     $("kabar-judul").textContent = INFO[0].judul;
-    $("kabar-ringkas").textContent = INFO[0].ringkas;
     $("kabar-tanggal").textContent = INFO[0].tanggal;
   }
-
-  /* ---------- Momen: sorotan foto ramai-ramai dan jalur foto ---------- */
-  const isiMomen = (m) => m.video
-    ? `<video src="${aman(m.video)}" poster="${aman(m.poster)}" muted loop playsinline preload="none"></video>`
-    : `<img src="${aman(m.foto)}" alt="" style="object-position:${aman(m.fokus || "50% 50%")}">`;
-  const jalur = $("momen-jalur");
-  $("sorotan").innerHTML = SOROTAN.map((m, i) => `<button type="button" data-momen="${i}">${isiMomen(m)}<span>${aman(m.teks)}</span></button>`).join("");
-  jalur.innerHTML = MOMEN.map((m, i) => `<button type="button" data-momen="${SOROTAN.length + i}">${isiMomen(m)}<span>${aman(m.teks)}</span></button>`).join("");
-  const diam = matchMedia("(prefers-reduced-motion: reduce)");
-  const pantau = new IntersectionObserver((e) => e.forEach(({ target: v, isIntersecting }) => {
-    v.muted = true;
-    isIntersecting && !diam.matches ? v.play().catch(() => {}) : v.pause();
-  }), { threshold: 0.4 });
-  semua("video", jalur).forEach((v) => pantau.observe(v));
-  // Kartu di tengah jalur maju dan membesar, yang di samping miring ke belakang.
-  const kartu = [...jalur.children];
-  let antre = 0, aktifJalur = -1;
-  function aturKartu() {
-    antre = 0;
-    const tengah = jalur.scrollLeft + jalur.clientWidth / 2;
-    let dekat = 0, jarakMin = Infinity;
-    kartu.forEach((k, i) => {
-      const d = (k.offsetLeft + k.offsetWidth / 2 - tengah) / k.offsetWidth, j = Math.abs(d), t = Math.max(-1, Math.min(1, d));
-      if (j < jarakMin) { jarakMin = j; dekat = i; }
-      k.style.zIndex = String(20 - Math.round(j * 2));
-      k.style.transform = diam.matches ? "" : `perspective(1000px) translateX(${-t * 7 - (d - t) * 22}%) rotateY(${-t * 30}deg) scale(${1.06 - Math.min(1, j) * 0.2})`;
-      k.style.filter = `brightness(${1 - Math.min(1, j) * 0.34})`;
-    });
-    if (dekat !== aktifJalur) { kartu[aktifJalur]?.classList.remove("aktif"); kartu[dekat].classList.add("aktif"); aktifJalur = dekat; }
-  }
-  const jadwalKartu = () => { antre ||= requestAnimationFrame(aturKartu); };
-  const keKartu = (i, halus = true) => {
-    const k = kartu[Math.max(0, Math.min(kartu.length - 1, i))];
-    jalur.scrollTo({ left: k.offsetLeft + k.offsetWidth / 2 - jalur.clientWidth / 2, behavior: halus && !diam.matches ? "smooth" : "instant" });
-  };
-  jalur.addEventListener("scroll", jadwalKartu, { passive: true });
-  new ResizeObserver(() => { keKartu(aktifJalur < 0 ? 2 : aktifJalur, false); aturKartu(); }).observe(jalur);
-  $("momen-mundur").addEventListener("click", () => keKartu(aktifJalur - 1));
-  $("momen-maju").addEventListener("click", () => keKartu(aktifJalur + 1));
 
   let bidang = "Semua";
   function gambarGaleri() {
@@ -365,19 +324,10 @@
     const x = b && PORTOFOLIO.find((k) => "portofolio-" + k.id === kodeAktif);
     if (x?.foto?.length) bukaFoto(x.foto.map((f, i) => ({ src: fileFoto(f), teks: teksFoto(f), el: $("rincian").querySelector(`[data-foto="${i}"] img`) })), Number(b.dataset.foto));
   });
-  const semuaMomen = [...SOROTAN, ...MOMEN];
-  document.querySelector(".momen").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-momen]");
-    if (!b) return;
-    const n = Number(b.dataset.momen), m = semuaMomen[n];
-    // Di jalur, ketukan pertama pada kartu samping membawanya ke tengah
-    if (n >= SOROTAN.length && n - SOROTAN.length !== aktifJalur) return keKartu(n - SOROTAN.length);
-    if (m.video) { asal = b; location.hash = "portofolio-" + m.ke; return; }
-    const foto = semuaMomen.map((k, i) => ({ ...k, i })).filter((k) => k.foto);
-    bukaFoto(foto.map((k) => ({ src: k.foto, teks: k.teks, ke: k.ke, el: document.querySelector(`[data-momen="${k.i}"] img`) })), foto.findIndex((k) => k.i === n));
-  });
+  // Dipakai meja foto di gerak.js
+  window.SANGKARA = { bukaFoto, aman, keKegiatan: (el, ke) => { asal = el; location.hash = "portofolio-" + ke; } };
 
-  /* ---------- Foto berdiri seperti lipatan pop-up saat digulir ---------- */
+  /* ---------- Foto album berdiri seperti lipatan pop-up saat digulir ---------- */
   const mengintip = new IntersectionObserver((e) => {
     let n = 0;
     for (const { target: t, isIntersecting } of e) {
@@ -387,7 +337,6 @@
     }
   }, { threshold: 0.12 });
   const intip = (els) => { if (!tenang.matches) els.forEach((t) => mengintip.observe(t)); };
-  intip(semua("#sorotan > button"));
 
   addEventListener("hashchange", tampilkan);
   $("popup-tutup").addEventListener("click", tutup);

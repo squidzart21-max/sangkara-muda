@@ -12,7 +12,7 @@
 | Nomor WhatsApp penanggung jawab bazar, Instagram, lokasi | `data/pengaturan.js` |
 | Pengumuman | `data/info.js` |
 | Portofolio kegiatan | `data/portofolio.js` |
-| Momen di halaman depan | `data/momen.js` |
+| Foto lapangan dan meja foto di halaman depan | `data/momen.js` |
 | Teks halaman depan, Tentang | `index.html` |
 | Buka atau tutup pendaftaran, harga sewa, cara bayar | tab **Pengaturan** di Google Sheets, atau `data/bazar.js` kalau belum terhubung |
 | Letak lapak | `data/bazar.js` |
@@ -31,7 +31,8 @@ Isi folder `data` selalu diambil yang terbaru setiap website dibuka. Foto yang d
 Kalau halaman mendadak kosong, biasanya ada koma atau tanda kutip yang terhapus. VS Code menandainya dengan garis merah.
 
 ## Foto
-- Foto ramai-ramai yang tampil paling besar diatur di `SOROTAN`, dan jalur di bawahnya di `MOMEN`. Keduanya ada di `data/momen.js`.
+- Dua foto penuh yang muncul dari petak lapangan diatur di `LAPANGAN`. Foto terbesar di meja foto diatur di `SOROTAN`, foto lainnya di `MOMEN`. Ketiganya ada di `data/momen.js`.
+- Gerak halaman depan (petak, denah 3D saat digulir, meja foto, kartu menu) ada di `gerak.js`. File ini tidak perlu diubah saat mengganti isi.
 - Filter film sudah menyatu di semua foto. Foto baru perlu diberi filter dulu supaya senada.
 - Penampil foto memakai PhotoSwipe (lisensi MIT): https://github.com/dimsemenov/PhotoSwipe
 

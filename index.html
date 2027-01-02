@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#e9daca">
 <link rel="icon" href="gambar/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="pustaka/photoswipe.css">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <!-- Logo. Tidak perlu diubah. -->
@@ -26,10 +26,10 @@
     <a href="#tentang">Tentang</a>
     <a href="#portofolio">Portofolio</a>
     <a href="#info">Info</a>
-    <a href="#bazar">Bazar</a>
     <a href="#kontak">Kontak</a>
   </nav>
-  <a class="tombol" data-ig target="_blank" rel="noopener">Instagram</a>
+  <a class="tombol merah" href="#bazar" data-bazar="tombol">Daftar bazar</a>
+  <button class="tombol" type="button" id="menu-buka" aria-expanded="false" aria-controls="genggam">Menu</button>
 </header>
 
 <main>
@@ -39,8 +39,8 @@
       <p class="tempat">Karang taruna Puri Indah</p>
       <p class="semboyan">Semangat perubahan dan tekad pemuda untuk membangun masa depan.</p>
       <div class="aksi">
-        <a class="tombol merah" href="#bazar" data-bazar="tombol">Daftar bazar</a>
-        <a class="tombol garis" href="#tentang">Kenali kami</a>
+        <a class="tombol merah" href="#tentang">Kenali kami</a>
+        <a class="tombol garis" data-ig target="_blank" rel="noopener">Instagram</a>
       </div>
     </div>
     <div class="logo-besar" id="logo-besar" role="img" aria-label="Logo Sangkara Muda: dua pasang tangan melingkari seorang pemuda">
@@ -50,47 +50,45 @@
     </div>
   </section>
 
-  <section class="menu" aria-label="Isi website">
-    <a class="kotak k-bazar" href="#bazar">
-      <h2>Buka lapak di Titik Temu Sangkara</h2>
-      <p data-bazar="kabar">Pilih sendiri tendamu di samping lapangan voli Puri Indah.</p>
-      <span class="tombol" data-bazar="kartu">Pilih lapak</span>
-      <img src="gambar/bazar.webp" alt="" width="1500" height="984">
-    </a>
-    <div class="momen">
-      <div class="momen-kepala">
-        <h2>Momen kami</h2>
-        <div class="momen-tombol">
-          <button type="button" id="momen-mundur" aria-label="Momen sebelumnya"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg></button>
-          <button type="button" id="momen-maju" aria-label="Momen berikutnya"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4l6 6-6 6"/></svg></button>
-        </div>
+  <!-- Sepuluh petak lapangan, lalu denah bazar 3D. Foto dan kalimatnya di data/momen.js -->
+  <section class="lapangan" id="lapangan" aria-label="Lapangan Puri Indah">
+    <div class="layar" id="layar">
+      <div class="layar-bazar" id="layar-bazar"><img src="gambar/bazar.webp" alt="" width="1500" height="984"></div>
+      <div id="garis"></div>
+      <div class="kabut" id="kabut"></div>
+      <div id="bola"></div>
+      <div class="kata atas" id="kata-0"><h2>Satu lapangan, banyak cerita</h2><p>Gulir pelan. Sepuluh petak yang sama terus berubah peran.</p></div>
+      <div class="kata bawah"><h2 id="kata-foto1"></h2></div>
+      <div class="kata atas" style="color:var(--krem)"><h2>Petaknya jadi lintasan lomba</h2><p>Gulir untuk menjalankan pelarinya.</p></div>
+      <div class="kata bawah"><h2 id="kata-foto2"></h2></div>
+      <div class="papan papan-lapak" id="papan-lapak" aria-hidden="true"><strong id="papan-no"></strong><span id="papan-status"></span></div>
+      <div class="papan papan-ajak" id="papan-ajak">
+        <h2>Buka lapak di Titik Temu Sangkara</h2>
+        <p data-bazar="kabar"></p>
+        <a class="tombol" href="#bazar" data-bazar="kartu">Pilih lapak</a>
+        <p class="kecil">Atau ketuk tendanya langsung.</p>
       </div>
-      <div class="sorotan" id="sorotan"></div>
-      <div class="momen-jalur" id="momen-jalur"></div>
     </div>
-    <a class="kotak k-tentang" href="#tentang">
-      <h2>Tentang</h2>
-      <p>Siapa kami dan arti di balik logo tangan yang merangkul.</p>
-      <img class="hias" src="gambar/tangan-atas-krem.svg" alt="">
-    </a>
-    <a class="kotak k-porto" href="#portofolio">
-      <h2>Portofolio</h2>
-      <p>Kegiatan yang sudah kami kerjakan bersama warga.</p>
-      <span class="sampul-mini" id="sampul-mini"></span>
-    </a>
-    <a class="kotak k-info" href="#info">
-      <h2>Info</h2>
-      <p class="kabar" id="kabar-judul"></p>
-      <p id="kabar-ringkas"></p>
-      <p class="kapan" id="kabar-tanggal"></p>
-      <p class="kabar-ig">Kabar terbaru juga ada di Instagram <strong data-ig-nama></strong></p>
-    </a>
-    <a class="kotak k-kontak" href="#kontak">
-      <h2>Kontak</h2>
-      <p>Bertanya, mengajak kerja sama, atau mampir.</p>
-      <img class="hias" src="gambar/tangan-bawah-krem.svg" alt="">
-    </a>
   </section>
+
+  <section class="meja" id="meja" aria-label="Momen kami">
+    <p class="meja-judul" aria-hidden="true">Momen kami</p>
+    <h2 class="meja-petunjuk">Geser, lempar, atau ketuk fotonya</h2>
+    <button class="tombol" type="button" id="rapikan">Rapikan</button>
+  </section>
+
+  <div class="genggam-tempat">
+  <section class="genggam" id="genggam" aria-label="Menu">
+    <h2>Mau lihat yang mana?</h2>
+    <button class="tutup" type="button" id="menu-tutup" aria-label="Tutup menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4L4 16"/></svg></button>
+    <a class="remi k-tentang" href="#tentang"><span class="tepi" aria-hidden="true">Tentang</span><span class="remi-isi"><img src="gambar/tangan-bawah-krem.svg" alt=""><strong>Tentang</strong><span>Siapa kami dan arti di balik logonya.</span></span></a>
+    <a class="remi k-porto" href="#portofolio"><img class="penuh" id="remi-foto" alt=""><span class="tepi" aria-hidden="true">Portofolio</span><span class="remi-isi"><strong>Portofolio</strong><span>Lomba, bazar, dan perjalanan bersama.</span></span></a>
+    <a class="remi k-bazar" href="#bazar"><span class="tepi" aria-hidden="true">Bazar</span><span class="remi-isi"><strong>Bazar</strong><span data-bazar="kartu">Pilih lapak</span><img src="gambar/bazar.webp" alt=""></span></a>
+    <a class="remi k-info" href="#info"><span class="tepi" aria-hidden="true">Info</span><span class="remi-isi"><strong>Info</strong><span class="kapan" id="kabar-tanggal"></span><span id="kabar-judul"></span></span></a>
+    <a class="remi k-kontak" href="#kontak"><span class="tepi" aria-hidden="true">Kontak</span><span class="remi-isi"><strong>Kontak</strong><span>Bertanya atau mengajak kerja sama.</span></span></a>
+    <img class="genggam-tangan" id="genggam-tangan" src="gambar/tangan-bawah-krem.svg" alt="">
+  </section>
+  </div>
 </main>
 
 <footer>
@@ -217,8 +215,9 @@
   for (const n of ["pengaturan", "info", "portofolio", "momen", "bazar"])
     document.write('<script src="data/' + n + '.js?v=' + Date.now() + '"><\/script>');
 </script>
-<script src="bazar.js?v=3"></script>
+<script src="bazar.js?v=4"></script>
 <script src="pustaka/photoswipe.umd.min.js"></script>
-<script src="script.js?v=2"></script>
+<script src="script.js?v=3"></script>
+<script src="gerak.js?v=1"></script>
 </body>
 </html>
