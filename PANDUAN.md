@@ -87,3 +87,5 @@ Setelah website online, file ini bisa diubah dari HP: buka repo di github.com, p
 ## Membagikan pop-up tertentu
 Tambahkan nama menu di akhir alamat website: `#tentang`, `#portofolio`, `#info`, `#bazar`, atau `#kontak`.
 Satu kegiatan juga punya link sendiri, misalnya `#portofolio-ranu-regulo`.
+
+- Folder `gambar/kegiatan/kecil` berisi versi kecil tiap foto (sisi terpanjang 900 piksel, nama sama) supaya halaman ringan di HP. Foto baru tetap tampil tanpa versi kecil, hanya sedikit lebih berat.

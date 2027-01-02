@@ -8,6 +8,11 @@
   const campur = (a, b, t) => a + (b - a) * t;
   const { aman, bukaFoto, keKegiatan } = SANGKARA;
   const popup = $("popup");
+  // Gaya hanya ditulis kalau nilainya berubah, supaya browser tidak bekerja sia-sia
+  const gaya = (el, n, v) => { const g = (el._g ||= {}); if (g[n] !== v) el.style[n] = g[n] = v; };
+  // Foto kecil untuk meja dan kartu. Kalau belum dibuat, foto aslinya yang dipakai.
+  const kecil = (f) => f.replace(/([^/]+)$/, "kecil/$1");
+  const letak = { y: -1 }; // posisi tiap bagian, diukur sekali saat ukuran layar berubah
 
   /* ================= 1. Lapangan: sepuluh petak, lalu denah 3D ================= */
   const bagian = $("lapangan"), layar = $("layar"), layarBazar = $("layar-bazar");
@@ -15,20 +20,28 @@
   const LAPANG = (i) => (i < 3 || i > 6 ? "#6b6129" : "#c0502f"), LINTAS = (i) => (i % 2 ? "#9a0202" : "#cdb9a4");
   $("kata-foto1").textContent = LAPANGAN[0].teks;
   $("kata-foto2").textContent = LAPANGAN[1].teks;
-  const petak = Array.from({ length: 10 }, (_, i) => {
-    const el = document.createElement("div"); el.className = "petak";
-    el.innerHTML = LAPANGAN.map((f) => `<div><img src="${aman(f.foto)}" alt="" style="object-position:${aman(f.fokus)}"></div>`).join("");
-    layarBazar.after(el);
-    const o = document.createElement("div"); o.className = "orang";
-    o.innerHTML = '<svg viewBox="0 0 588 576" aria-hidden="true"><use href="#pemuda"/></svg>';
-    layar.append(o);
-    return { el, o, f: [...el.children], img: [...el.querySelectorAll("img")], cepat: .72 + ((i * 7) % 10) * .031 };
-  });
-  $("garis").innerHTML = "<i></i>".repeat(7);
-  const garis = [...$("garis").children], kata = [...layar.querySelectorAll(".kata")];
-  let W = 1, H = 1, baris = false, T = [], L = {};
+  // Petak, garis, pemain, dan bola digambar di satu kanvas supaya ringan di HP
+  const kanvas = document.createElement("canvas"); kanvas.id = "petak"; layarBazar.after(kanvas);
+  const c2 = kanvas.getContext("2d");
+  const pemuda = new Path2D([...document.querySelectorAll("#pemuda path")].map((p) => p.getAttribute("d")).join(" "));
+  const fotoLayar = LAPANGAN.map((f) => { const g = new Image(); g.src = f.foto; const k = { g, f, pas: null }; g.decode().then(() => potongFoto(k)).catch(() => {}); return k; });
+  // Foto dipotong sekali seukuran layar, lalu tinggal ditempel
+  function potongFoto(k) {
+    if (!k.g.naturalWidth || W < 2) return;
+    const a = Math.max(W / k.g.naturalWidth, H / k.g.naturalHeight), [fx, fy] = k.f.fokus.split(" ").map((n) => parseFloat(n) / 100);
+    const pas = document.createElement("canvas"); pas.width = Math.ceil(W * DP); pas.height = Math.ceil(H * DP);
+    const g = pas.getContext("2d"), lw = k.g.naturalWidth * a, lh = k.g.naturalHeight * a;
+    g.imageSmoothingQuality = "high"; g.scale(DP, DP); g.drawImage(k.g, (W - lw) * fx, (H - lh) * fy, lw, lh); k.pas = pas;
+  }
+  const CEPAT = Array.from({ length: 10 }, (_, i) => .72 + ((i * 7) % 10) * .031);
+  const kata = [...layar.querySelectorAll(".kata")];
+  let DP = 1, GARIS = [];
+    let W = 1, H = 1, baris = false, T = [], L = {};
   function ukurLayar() {
-    W = layar.clientWidth; H = layar.clientHeight; baris = W / H < 1.02;
+    if (layar.clientWidth === W && layar.clientHeight === H) return;
+    W = layar.clientWidth; H = layar.clientHeight; DP = Math.min(devicePixelRatio || 1, 2);
+    kanvas.width = Math.round(W * DP); kanvas.height = Math.round(H * DP);
+    baris = W / H < 1.02;
     const lw = baris ? Math.min(W * .74, H * .34) : Math.min(W * .9, H * 1.42), lh = baris ? lw * 1.85 : lw * .44;
     L = { x: (W - lw) / 2, y: Math.max(H * .94 - lh, H * .25), w: lw, h: lh };
     const at = H * (baris ? .25 : .32), g = baris ? 6 : 10;
@@ -40,69 +53,79 @@
     T[3] = T[1];
     // Petak terbuka seperti tirai: yang ganjil dan genap ke arah berlawanan
     T[4] = (i) => { const k = T[1](i), a = i % 2 ? 1.04 : -1.04; return baris ? { ...k, x: W * a } : { ...k, y: H * a }; };
-    const b = baris ? 3 : 4, s = baris
+    const b = baris ? 3 : 4; GARIS = baris
       ? [[0, 0, L.w, b], [0, L.h - b, L.w, b], [0, 0, b, L.h], [L.w - b, 0, b, L.h], [-10, L.h / 2 - b / 2, L.w + 20, b], [0, L.h * .3, L.w, b], [0, L.h * .7, L.w, b]]
       : [[0, 0, L.w, b], [0, L.h - b, L.w, b], [0, 0, b, L.h], [L.w - b, 0, b, L.h], [L.w / 2 - b / 2, -12, b, L.h + 24], [L.w * .3, 0, b, L.h], [L.w * .7, 0, b, L.h]];
-    garis.forEach((e, i) => { const [x, y, w, h] = s[i]; e.style.cssText = `left:${L.x + x}px;top:${L.y + y}px;width:${w}px;height:${h}px;transform-origin:${i % 2 ? "100% 100%" : "0 0"}`; });
-    petak.forEach((p) => p.img.forEach((m) => { m.style.width = W + "px"; m.style.height = H + "px"; }));
+    fotoLayar.forEach(potongFoto);
   }
   const MAIN = [[.1, .3], [.13, .74], [.24, .5], [.4, .24], [.42, .76], [.6, .3], [.6, .72], [.77, .5], [.88, .28], [.88, .74]];
-  const tampil = (el, o, y = 0) => { el.style.opacity = o; el.style.visibility = o > .01 ? "visible" : "hidden"; if (el.classList.contains("kata")) el.style.transform = `translateY(${y}px)`; };
+  const tampil = (el, o) => { gaya(el, "opacity", o.toFixed(3)); gaya(el, "visibility", o > .01 ? "visible" : "hidden"); };
   const papanLapak = $("papan-lapak"), papanAjak = $("papan-ajak");
   let pos = -1, noLalu = 0;
-  function lukisLayar(ms) {
-    const r = bagian.getBoundingClientRect(), jarak = r.height - H;
-    const maju = diam.matches ? 1 : jepit((parseFloat(getComputedStyle(layar).top) - r.top) / jarak);
+  const kabut = $("kabut");
+  function lukisPetak(ms, ba, t, ss) {
+    const c = c2, px = (v) => Math.round(v * DP) / DP;
+    c.setTransform(DP, 0, 0, DP, 0, 0); c.clearRect(0, 0, W, H);
+    const lari = jepit((ss - 1.72) / .72), pemain = [];
+    for (let i = 0; i < 10; i++) {
+      const e = halus(jepit(t * 1.55 - (ba % 2 ? 9 - i : i) * .061)), A = T[ba](i), B = T[ba + 1](i), a = i % 2;
+      const x = px(campur(A.x, B.x, e)), y = px(campur(A.y, B.y, e)), w = px(campur(A.w, B.w, e)), h = px(campur(A.h, B.h, e));
+      if (ba < 3) { c.fillStyle = ba === 0 ? LAPANG(i) : LINTAS(i); c.fillRect(x, y, w, h); }
+      // Foto diam di tempat dan petak menjadi jendelanya. Di babak tirai, foto ikut terbawa.
+      [1, 3].forEach((n, k) => {
+        const m = ba === n - 1 ? e : ba === n ? (n === 3 ? 1 : 1 - e) : 0, foto = fotoLayar[k].pas;
+        if (m < .002 || !foto) return;
+        const rw = baris ? px(w * m) : w, rh = baris ? h : px(h * m), rx = baris && a ? x + w - rw : x, ry = !baris && a ? y + h - rh : y;
+        const sx = Math.max(0, ba === 3 ? rx - x + A.x : rx), sy = Math.max(0, ba === 3 ? ry - y + A.y : ry), sw = Math.min(rw, W - sx), sh = Math.min(rh, H - sy);
+        if (sw > 0 && sh > 0) c.drawImage(foto, sx * DP, sy * DP, sw * DP, sh * DP, rx, ry, sw, sh);
+      });
+      // Pemuda dari logo: bermain voli, lalu berlomba
+      const voli = ba === 0, besar = ba === 0 ? 1 - e : ba === 1 ? e : ba === 2 ? 1 - e : 0;
+      if (besar < .01) continue;
+      let ox, oy, loncat;
+      if (voli) { const [u, v] = MAIN[i]; ox = L.x + (baris ? v : u) * L.w; oy = L.y + (baris ? u : v) * L.h; loncat = Math.max(0, Math.sin(ms / 420 + i * 1.9)) * 7; }
+      else {
+        const k = T[2](i), f = jepit(lari * CEPAT[i] * 1.2);
+        if (baris) { ox = campur(34, W - 34, f); oy = k.y + k.h / 2; } else { ox = k.x + k.w / 2; oy = campur(H - 50, k.y + 44, f); }
+        loncat = Math.abs(Math.sin(lari * 26 + i)) * 9 * (lari > 0 && lari < 1);
+      }
+      pemain.push([ox, oy - loncat, besar * (baris ? .8 : Math.min(1.9, W / 800)) * 40 / 588, voli ? (i < 5 ? "#f7f0e8" : "#2f1514") : a ? "#f7f0e8" : "#532827"]);
+    }
+    const g = ba === 0 ? 1 - jepit(t * 3) : 0;
+    if (g > 0) {
+      c.fillStyle = "#f7f0e8";
+      GARIS.forEach(([x, y, w, h], i) => {
+        const tegak = h > w, lw = tegak ? w : w * g, lh = tegak ? h * g : h;
+        c.fillRect(L.x + x + (i % 2 ? w - lw : 0), L.y + y + (i % 2 ? h - lh : 0), lw, lh);
+      });
+    }
+    for (const [x, y, k, w] of pemain) { c.setTransform(DP * k, 0, 0, DP * k, DP * (x - 294 * k), DP * (y - 288 * k)); c.fillStyle = w; c.fill(pemuda, "evenodd"); }
+    if (g > 0) {
+      const f = (ms / 1500) % 2, m = f < 1 ? f : 2 - f, a = .22 + m * .56, ly = .5 + Math.sin(ms / 2600) * .2, naik = Math.sin(Math.PI * m) * Math.min(90, H * .11);
+      const [x, y, k] = baris ? [L.x + ly * L.w + naik * .5, L.y + a * L.h, g * (1 + naik / 140)] : [L.x + a * L.w, L.y + ly * L.h - naik, g * (1 + naik / 200)];
+      c.setTransform(DP * k, 0, 0, DP * k, DP * x, DP * y);
+      for (const [w, r, o] of [["#cdb9a4", 9, 0], ["#f7f0e8", 7.6, -1.2]]) { c.fillStyle = w; c.beginPath(); c.arc(o, o, r, 0, 7); c.fill(); }
+    }
+  }
+  function lukisLayar(ms, dt) {
+    const maju = diam.matches ? 1 : jepit((letak.y + letak.lekat - letak.lapangan) / (letak.lapanganT - H));
     const tuju = maju * (BABAK + FILM);
-    pos = pos < 0 || diam.matches ? tuju : pos + (tuju - pos) * .14;
+    pos = pos < 0 || diam.matches ? tuju : pos + (tuju - pos) * (1 - Math.exp(-dt / 105));
     if (Math.abs(tuju - pos) < .0004) pos = tuju;
     const ss = Math.min(4, pos), ba = Math.min(3, Math.floor(ss)), t = ba === 3 ? jepit((ss - 3.3) / .7) : jepit((ss - ba - .3) / .55), s = ba + t;
     const q = jepit((pos - 3.55) / (BABAK + FILM - 3.55 - .12));
 
-    // Denah 3D dimuat sebelum terlihat supaya tidak tersendat
-    const dekat = r.top < innerHeight * 1.2 && r.bottom > 0;
-    if (dekat && pos > .25) BAZAR.film(layarBazar, q, pos > 3.2 && !popup.open);
-    else if (layarBazar.classList.contains("siap")) BAZAR.film(layarBazar, q, false);
-
-    layar.style.background = s < 1 ? "#e9daca" : "#532827";
-    layarBazar.style.visibility = s >= 3 ? "visible" : "hidden";
-    const lari = jepit((ss - 1.72) / .72);
-    petak.forEach((p, i) => {
-      if (s >= 4) { p.el.style.visibility = p.o.style.visibility = "hidden"; return; }
-      p.el.style.visibility = p.o.style.visibility = "visible";
-      const u = jepit(t * 1.55 - (ba % 2 ? 9 - i : i) * .061), e = halus(u), A = T[ba](i), B = T[ba + 1](i);
-      const x = campur(A.x, B.x, e), y = campur(A.y, B.y, e);
-      p.el.style.width = campur(A.w, B.w, e) + "px"; p.el.style.height = campur(A.h, B.h, e) + "px";
-      p.el.style.transform = `translate(${x}px,${y}px)`;
-      p.el.style.background = ba === 0 ? LAPANG(i) : ba < 3 ? LINTAS(i) : "transparent";
-      // Foto diam di tempat dan petak menjadi jendelanya. Di babak tirai, foto ikut terbawa.
-      [1, 3].forEach((n, k) => {
-        const masuk = ba === n - 1 ? e : ba === n ? (n === 3 ? 1 : 1 - e) : 0, tutup = (1 - masuk) * 100, a = i % 2;
-        p.f[k].style.visibility = masuk > .002 ? "inherit" : "hidden";
-        p.f[k].style.clipPath = baris ? `inset(0 ${a ? 0 : tutup}% 0 ${a ? tutup : 0}%)` : `inset(${a ? tutup : 0}% 0 ${a ? 0 : tutup}% 0)`;
-        p.img[k].style.transform = ba === 3 ? `translate(${-A.x}px,${-A.y}px)` : `translate(${-x}px,${-y}px)`;
-      });
-      // Pemuda dari logo: bermain voli, lalu berlomba
-      const voli = ba === 0, besar = ba === 0 ? 1 - e : ba === 1 ? e : ba === 2 ? 1 - e : 0;
-      let ox, oy, loncat;
-      if (voli) { const [a, b] = MAIN[i]; ox = L.x + (baris ? b : a) * L.w; oy = L.y + (baris ? a : b) * L.h; loncat = Math.max(0, Math.sin(ms / 420 + i * 1.9)) * 7; }
-      else {
-        const k = T[2](i), f = jepit(lari * p.cepat * 1.2);
-        if (baris) { ox = campur(34, W - 34, f); oy = k.y + k.h / 2; } else { ox = k.x + k.w / 2; oy = campur(H - 50, k.y + 44, f); }
-        loncat = Math.abs(Math.sin(lari * 26 + i)) * 9 * (lari > 0 && lari < 1);
-      }
-      p.o.style.transform = `translate(${ox}px,${oy - loncat}px) scale(${besar * (baris ? .8 : Math.min(1.9, W / 800))})`;
-      p.o.style.color = voli ? (i < 5 ? "#f7f0e8" : "#2f1514") : i % 2 ? "#f7f0e8" : "#532827";
-    });
-    const g = ba === 0 ? 1 - jepit(t * 3) : 0;
-    garis.forEach((e, i) => (e.style.scale = i === 2 || i === 3 || (i > 3 && !baris) ? `1 ${g}` : `${g} 1`));
-    const f = (ms / 1500) % 2, m = f < 1 ? f : 2 - f, a = .22 + m * .56, ly = .5 + Math.sin(ms / 2600) * .2, naik = Math.sin(Math.PI * m) * Math.min(90, H * .11);
-    $("bola").style.transform = baris ? `translate(${L.x + ly * L.w + naik * .5}px,${L.y + a * L.h}px) scale(${g * (1 + naik / 140)})` : `translate(${L.x + a * L.w}px,${L.y + ly * L.h - naik}px) scale(${g * (1 + naik / 200)})`;
+    const dekat = letak.y + innerHeight * 1.2 > letak.lapangan && letak.y < letak.lapangan + letak.lapanganT;
+    BAZAR.film(layarBazar, q, dekat && pos > 3.2 && !popup.open, pos > 2.4 && dekat);
+    gaya(layar, "backgroundColor", s < 1 ? "#e9daca" : "#532827");
+    gaya(layarBazar, "visibility", s >= 3 ? "visible" : "hidden");
+    gaya(kanvas, "visibility", s >= 4 ? "hidden" : "visible");
+    if (s < 4) lukisPetak(ms, ba, t, ss);
     kata.forEach((k, i) => {
       const o = jepit(1 - (Math.abs(s - i) - .06) * 3.4) * (i ? 1 : jepit((masukLayar - .45) / .55));
-      tampil(k, jepit(o * 3)); berdiri(katanya[i], diam.matches ? 1 : o);
+      tampil(k, jepit(o * 3)); gaya(k, "transform", `translateY(${((i - s) * 46 * (o > 0)).toFixed(1)}px)`); berdiri(katanya[i], diam.matches ? 1 : o);
     });
-    $("kabut").style.opacity = Math.max(jepit(1 - Math.abs(s - 1) * 3), jepit(1 - Math.abs(s - 3) * 4));
+    tampil(kabut, Math.max(jepit(1 - Math.abs(s - 1) * 3), jepit(1 - Math.abs(s - 3) * 4)));
 
     // Papan keterangan di atas denah 3D
     tampil(papanLapak, Math.min(jepit((q - .41) * 30), jepit((.815 - q) * 30)));
@@ -115,7 +138,7 @@
     }
     const ajak = jepit((q - .9) * 14);
     tampil(papanAjak, ajak); berdiri(kataAjak, diam.matches ? 1 : ajak);
-    papanAjak.style.transform = W > 860 ? `translate(${(1 - ajak) * -40}px,-50%)` : `translateY(${(1 - ajak) * 40}px)`;
+    gaya(papanAjak, "transform", W > 860 ? `translate(${(1 - ajak) * -40}px,-50%)` : `translateY(${(1 - ajak) * 40}px)`);
   }
 
   /* ================= 2. Meja foto ================= */
@@ -130,10 +153,11 @@
   const cetak = FOTO.map((m, i) => {
     const el = document.createElement("button"); el.type = "button"; el.className = "cetak";
     el.setAttribute("aria-label", (m.video ? "Buka kegiatan: " : "Perbesar foto: ") + m.teks);
-    el.innerHTML = m.video ? `<video src="${aman(m.video)}" poster="${aman(m.poster)}" muted loop playsinline preload="none"></video>` : `<img src="${aman(m.foto)}" alt="" loading="lazy">`;
+    el.innerHTML = m.video ? `<video src="${aman(m.video)}" poster="${aman(m.poster)}" muted loop playsinline preload="none"></video>` : `<img src="${aman(kecil(m.foto))}" alt="" loading="lazy" decoding="async">`;
     el.style.zIndex = m.utama ? 30 - i : i; meja.append(el);
     const c = { el, m, i, a: m.video ? .5625 : 1.5, k: KELOMPOK.indexOf(m.bidang), x: 0, y: 0, r: 0, s: 1, vx: 0, vy: 0, vr: 0, vs: 0, tuju: null, mulai: Infinity };
     const g = el.firstChild, baca = () => { const w = g.naturalWidth || g.videoWidth, h = g.naturalHeight || g.videoHeight; if (w && h) { c.a = w / h; ukurMeja(); } };
+    if (!m.video) g.addEventListener("error", () => { if (!g.src.endsWith(m.foto)) g.src = m.foto; }, { once: true });
     if (!m.video) g.complete ? setTimeout(baca) : g.addEventListener("load", baca);
     return c;
   });
@@ -192,13 +216,17 @@
       if (c.baruGeser) return;
       if (c.m.video) return keKegiatan(c.el, c.m.ke);
       const foto = cetak.filter((k) => k.m.foto);
-      bukaFoto(foto.map((k) => ({ src: k.m.foto, teks: k.m.teks, ke: k.m.ke, el: k.el.firstChild })), foto.indexOf(c));
+      bukaFoto(foto.map((k) => ({ src: k.m.foto, teks: k.m.teks, ke: k.m.ke, rasio: k.a, el: k.el.firstChild })), foto.indexOf(c));
     });
   });
-  function gerakMeja(ms) {
+  let sisa = 0;
+  function gerakMeja(ms, dt) {
+    sisa = Math.min(50, sisa + dt); // langkah tetap, jadi sama cepatnya di layar 60 maupun 120 Hz
+    const langkah = Math.floor(sisa / 16.6); sisa -= langkah * 16.6;
     for (const c of cetak) {
-      if (ms < c.mulai) { c.el.style.visibility = "hidden"; continue; }
-      c.el.style.visibility = "";
+      if (ms < c.mulai) { gaya(c.el, "visibility", "hidden"); continue; }
+      gaya(c.el, "visibility", "visible");
+      for (let l = 0; l < langkah; l++)
       if (c.tuju) {
         if (diam.matches) Object.assign(c, c.tuju, { vx: 0, vy: 0, vr: 0, vs: 0 });
         else for (const [n, v] of [["x", "vx"], ["y", "vy"], ["r", "vr"], ["s", "vs"]]) { c[v] = (c[v] + (c.tuju[n] - c[n]) * .05) * .74; c[n] += c[v]; }
@@ -207,13 +235,13 @@
         if (c.x < 20 || c.x > MW - 20) { c.vx *= -.55; c.x = jepit(c.x, 20, MW - 20); }
         if (c.y < 40 || c.y > MH - 40) { c.vy *= -.55; c.y = jepit(c.y, 40, MH - 40); }
       }
-      c.el.style.transform = `translate(${c.x - c.w / 2}px,${c.y - c.h / 2}px) rotate(${c.r}deg) scale(${c.s * (pegang?.c === c && pegang.geser ? 1.05 : 1)})`;
+      gaya(c.el, "transform", `translate3d(${(c.x - c.w / 2).toFixed(1)}px,${(c.y - c.h / 2).toFixed(1)}px,0) rotate(${c.r.toFixed(2)}deg) scale(${(c.s * (pegang?.c === c && pegang.geser ? 1.05 : 1)).toFixed(3)})`);
     }
   }
 
   /* ================= 3. Menu: kartu dalam genggaman ================= */
   const gg = $("genggam"), remi = [...gg.querySelectorAll(".remi")], tangan = $("genggam-tangan"), tombolMenu = $("menu-buka");
-  $("remi-foto").src = (SOROTAN[2] || SOROTAN[0]).foto;
+  { const f = (SOROTAN[2] || SOROTAN[0]).foto, g = $("remi-foto"); g.onerror = () => { g.onerror = null; g.src = f; }; g.src = kecil(f); }
   let sorot = -1, bentang = false;
   function tataKartu() {
     const w = gg.clientWidth, h = gg.clientHeight, tegak = w < h, sudut = 11, rad = Math.PI / 180;
@@ -272,6 +300,8 @@
     return [...el.children];
   };
   const berdiri = (bagian2, u) => {
+    if (bagian2.u === u) return;
+    bagian2.u = u;
     const n = bagian2.length, beda = Math.min(.18, .6 / n), lama = 1 - beda * (n - 1);
     bagian2.forEach((k, i) => {
       const t = jepit((u - i * beda) / lama), e = 1 - (1 - t) ** 3;
@@ -287,33 +317,37 @@
   bolaGulir.className = "bola-gulir"; kepala.append(bolaGulir);
   const atasnya = (el) => { let y = 0; for (; el; el = el.offsetParent) y += el.offsetTop; return y; };
   // Seberapa jauh sebuah bagian sudah masuk layar: 0 baru menyentuh bawah layar, 1 sudah berdiri penuh
-  const masuknya = (el, y) => jepit((y + innerHeight - atasnya(el)) / (innerHeight * .82));
-  const lipat = (el, p) => { const e = 1 - (1 - p) ** 2; el.style.transform = p < 1 ? `perspective(1300px) rotateX(${(1 - e) * 58}deg) scale(${.9 + .1 * e})` : ""; };
+  const masuknya = (atas, y) => jepit((y + letak.layar - atas) / (letak.layar * .82));
+  // Browser baru menjalankan lipatannya sendiri lewat CSS (lihat "Efek gulir" di style.css), jauh lebih halus di HP
+  const LEWAT_CSS = CSS.supports("animation-timeline: view()") && CSS.supports("animation-range: entry 0% entry 82svh");
+  const lipat = (el, p) => { if (LEWAT_CSS) return; const e = 1 - (1 - p) ** 2; el.style.transform = p < 1 ? `perspective(1300px) rotateX(${(1 - e) * 58}deg) scale(${.9 + .1 * e})` : ""; };
   const gerakan = { y: -1, putar: 0, lompat: 0, v: 0 };
   let masukLayar = 1;
   function efekGulir() {
-    const y = scrollY, beda = gerakan.y < 0 ? 0 : y - gerakan.y;
+    const y = letak.y, beda = gerakan.y < 0 ? 0 : y - gerakan.y;
     // Bola voli menggelinding di tepi header, melompat kalau gulirannya cepat
-    const ujung = jepit(y / Math.max(1, document.documentElement.scrollHeight - innerHeight)), ruang = kepala.clientWidth - 64;
+    const ujung = jepit(y / Math.max(1, letak.akhir)), ruang = letak.kepala;
     if (!diam.matches) {
       if (Math.abs(beda) > 60 && gerakan.lompat === 0) gerakan.v = 3.4;
       gerakan.lompat = Math.max(0, gerakan.lompat + gerakan.v); gerakan.v = gerakan.lompat ? gerakan.v - .34 : 0;
     }
-    bolaGulir.style.transform = `translate(${ujung * ruang}px,${-gerakan.lompat}px) rotate(${diam.matches ? 0 : (ujung * ruang) / 9}rad)`;
-    if (y === gerakan.y && innerHeight === gerakan.h) return;
-    gerakan.y = y; gerakan.h = innerHeight;
+    gaya(bolaGulir, "transform", `translate3d(${(ujung * ruang).toFixed(1)}px,${-gerakan.lompat.toFixed(1)}px,0) rotate(${diam.matches ? 0 : ((ujung * ruang) / 9).toFixed(2)}rad)`);
+    if (y === gerakan.y) return;
+    gerakan.y = y;
     if (diam.matches) {
       [layar, meja, gg, teksPembuka].forEach((e) => (e.style.transform = e.style.opacity = "")); masukLayar = 1;
       [tAtas, tTengah, tBawah].forEach((e) => (e.style.translate = ""));
       [hurufMeja, kataMenu].forEach((k) => berdiri(k, 1)); return;
     }
     // Pembuka: tangan di logo membuka dan melepas pemudanya ke lapangan
-    const keluar = jepit(y / (pembuka.offsetHeight * .9));
+    const keluar = jepit(y / (letak.pembuka * .9));
+    if (!LEWAT_CSS) {
     tAtas.style.translate = `0 ${-keluar * 16}%`; tBawah.style.translate = `0 ${keluar * 16}%`; tTengah.style.translate = `0 ${keluar * 95}%`;
     teksPembuka.style.transform = keluar ? `translateY(${keluar * 70}px)` : "";
-    masukLayar = masuknya(bagian, y); lipat(layar, masukLayar);
-    const m = masuknya(meja, y); lipat(meja, m); berdiri(hurufMeja, jepit((m - .35) / .65));
-    if (!gg.classList.contains("melayang")) { const g = masuknya(gg.parentElement, y); lipat(gg, g); berdiri(kataMenu, jepit((g - .4) / .6)); }
+    }
+    masukLayar = masuknya(letak.lapangan, y); lipat(layar, masukLayar);
+    const m = masuknya(letak.meja, y); lipat(meja, m); berdiri(hurufMeja, jepit((m - .35) / .65));
+    if (!gg.classList.contains("melayang")) { const g = masuknya(letak.menu, y); lipat(gg, g); berdiri(kataMenu, jepit((g - .4) / .6)); }
   }
 
   /* ================= Putaran ================= */
@@ -327,16 +361,30 @@
   }), { threshold: .3 });
   mata.observe(meja); mata.observe(gg);
   meja.querySelectorAll("video").forEach((v) => { v.muted = true; mata.observe(v); });
+  let msLalu = 0;
   function putaran(ms) {
+    const dt = Math.min(60, ms - msLalu || 16); msLalu = ms; letak.y = scrollY;
     efekGulir();
-    const r1 = bagian.getBoundingClientRect(), r2 = meja.getBoundingClientRect();
-    lukisLayar.aktif = r1.bottom > 0 && r1.top < innerHeight * 1.2;
-    if (lukisLayar.aktif || lukisLayar.lalu) lukisLayar(ms);
+    const y = letak.y, h = innerHeight;
+    lukisLayar.aktif = y + h * 1.2 > letak.lapangan && y < letak.lapangan + letak.lapanganT;
+    if (lukisLayar.aktif || lukisLayar.lalu) lukisLayar(ms, dt);
     lukisLayar.lalu = lukisLayar.aktif;
-    if (r2.top < innerHeight && r2.bottom > 0) gerakMeja(ms);
+    if (y + h > letak.meja && y < letak.meja + MH) gerakMeja(ms, dt);
     requestAnimationFrame(putaran);
   }
-  const semua = () => { bagian.classList.toggle("diam", diam.matches); ukurLayar(); ukurMeja(); tataKartu(); };
+  let ukuranLalu = "";
+  const semua = () => {
+    // Bilah alamat HP yang muncul dan hilang tidak perlu mengukur ulang semuanya
+    const kini = [innerWidth, document.body.scrollHeight, layar.clientHeight, meja.clientHeight, diam.matches].join();
+    if (kini === ukuranLalu) return;
+    bagian.classList.toggle("diam", diam.matches); ukurLayar(); ukurMeja(); tataKartu();
+    Object.assign(letak, { lapangan: atasnya(bagian), lapanganT: bagian.offsetHeight, lekat: parseFloat(getComputedStyle(layar).top), meja: atasnya(meja), menu: atasnya(gg.parentElement), pembuka: pembuka.offsetHeight, kepala: kepala.clientWidth - 64, layar: layar.clientHeight + kepala.offsetHeight + 16, akhir: document.documentElement.scrollHeight - innerHeight });
+    gerakan.y = -1; ukuranLalu = [innerWidth, document.body.scrollHeight, layar.clientHeight, meja.clientHeight, diam.matches].join();
+  };
+  // Denah 3D disiapkan saat halaman sedang santai, bukan saat orang menggulir
+  let gulirAkhir = 0; addEventListener("scroll", () => (gulirAkhir = performance.now()), { passive: true });
+  const santai = () => { if (performance.now() - gulirAkhir < 350) return setTimeout(santai, 200); BAZAR.film(layarBazar, 0, false, true); };
+  if (!navigator.connection?.saveData) addEventListener("load", () => setTimeout(santai, 900));
   new ResizeObserver(semua).observe(document.body);
   addEventListener("resize", semua); diam.addEventListener("change", semua); semua();
   requestAnimationFrame(putaran);

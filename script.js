@@ -273,10 +273,10 @@
   async function bukaFoto(daftar, mulai) {
     if (penampil || membuka) return;
     membuka = true;
-    const ukuran = await Promise.all(daftar.map((d) => ukur(d.src)));
+    const ukuran = await Promise.all(daftar.map((d) => (d.rasio ? [1800, Math.round(1800 / d.rasio)] : ukur(d.src))));
     membuka = false;
     const p = (penampil = new PhotoSwipe({
-      dataSource: daftar.map((d, i) => ({ src: d.src, width: ukuran[i][0], height: ukuran[i][1], msrc: d.src, element: d.el, thumbCropped: true, alt: d.teks || "Foto kegiatan" })),
+      dataSource: daftar.map((d, i) => ({ src: d.src, width: ukuran[i][0], height: ukuran[i][1], msrc: d.el?.currentSrc || d.src, element: d.el, thumbCropped: true, alt: d.teks || "Foto kegiatan" })),
       index: mulai,
       appendToEl: popup.open ? popup : document.body,
       bgOpacity: 1, zoom: false, loop: daftar.length > 2,

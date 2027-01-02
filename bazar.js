@@ -14,10 +14,13 @@ const BAZAR = (() => {
   function buatAdegan(wadah) {
     const T = THREE;
     const render = new T.WebGLRenderer({ antialias: true, alpha: true });
-    render.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+    // Di HP ketajaman dan bayangan diringankan supaya gerakannya tetap halus
+    const ringan = matchMedia("(pointer: coarse)").matches;
+    let rasio = Math.min(devicePixelRatio || 1, ringan ? 1.75 : 2);
+    render.setPixelRatio(rasio);
     render.shadowMap.enabled = true;
     render.shadowMap.autoUpdate = false;
-    render.shadowMap.type = T.PCFSoftShadowMap;
+    render.shadowMap.type = ringan ? T.PCFShadowMap : T.PCFSoftShadowMap;
     wadah.prepend(render.domElement);
     const dunia = new T.Scene();
     const kamera = new T.PerspectiveCamera(32, 1, 0.5, 220);
@@ -26,7 +29,7 @@ const BAZAR = (() => {
     const surya = new T.DirectionalLight("#fff0dc", 2.3);
     surya.position.set(-24, 36, 14);
     surya.castShadow = true;
-    surya.shadow.mapSize.set(2048, 2048);
+    surya.shadow.mapSize.setScalar(ringan ? 1024 : 2048);
     Object.assign(surya.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 110 });
     surya.shadow.bias = -0.0006;
     surya.shadow.normalBias = 0.05;
@@ -314,10 +317,36 @@ const BAZAR = (() => {
       berdiri(luar, 0.45 + i * 0.09);
       return t;
     });
+    /* Benda diam yang warnanya sama digabung jadi satu, supaya kartu grafis tidak menggambar ratusan benda satu per satu */
+    function padatkan(induk) {
+      const kelompok = new Map();
+      for (const m of induk.children) {
+        if (!m.isMesh || m.children.length || !m.material.isMeshLambertMaterial || m.material.map || m === bola || umbul.includes(m)) continue;
+        const k = m.material.uuid + m.castShadow + m.receiveShadow;
+        kelompok.has(k) ? kelompok.get(k).push(m) : kelompok.set(k, [m]);
+      }
+      for (const isi of kelompok.values()) {
+        if (isi.length < 2) continue;
+        const g = isi.map((m) => { m.updateMatrix(); return (m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone()).applyMatrix4(m.matrix); });
+        const hasil = new T.BufferGeometry();
+        for (const n of ["position", "normal"]) {
+          const data = new Float32Array(g.reduce((j, k) => j + k.attributes[n].array.length, 0));
+          let di = 0; for (const k of g) { data.set(k.attributes[n].array, di); di += k.attributes[n].array.length; }
+          hasil.setAttribute(n, new T.BufferAttribute(data, 3));
+        }
+        const satu = new T.Mesh(hasil, isi[0].material); satu.castShadow = isi[0].castShadow; satu.receiveShadow = isi[0].receiveShadow;
+        isi.forEach((m) => induk.remove(m)); g.forEach((k) => k.dispose()); induk.add(satu);
+      }
+    }
+    { const wadahBenda = []; dunia.traverse((o) => { if (!o.isMesh && !o.isSprite && !o.isLight) wadahBenda.push(o); }); wadahBenda.forEach(padatkan); }
+    if (ringan) umbul.forEach((m) => (m.castShadow = false));
+
     // Barang di meja menyesuaikan tulisan jualannya
     const tebak = (t) => /\b(es|teh|kopi|jus|susu|dawet|cendol|wedang|sirup|soda|boba|minum\w*|jamu|thai tea|cokelat|matcha)\b/i.test(t) ? "Minuman"
       : /\b(baju|kaos|hijab|jilbab|sepatu|sandal|tas|topi|mainan|boneka|buku|kerajinan|aksesori\w*|gelang|kalung|tanaman|bunga|lukisan|stiker|batik|pakaian|thrift\w*)\b/i.test(t) ? "Barang" : "Makanan";
+    let butuhBayang = true;
     function perbarui(isian) {
+      butuhBayang = true;
       for (const t of tenda) {
         const aktif = pilih === t.l.no, milik = khusus.get(t.l.no), penuh = tertutup(t.l.no) && !aktif;
         const w = aktif || milik ? W.merah : penuh ? "#7a6d3c" : W.coklat;
@@ -356,7 +385,7 @@ const BAZAR = (() => {
     pantau.observe(wadah);
 
     /* ---------- Film di halaman depan: kamera dan lipatan mengikuti gulir ---------- */
-    let film = null, umurFilm = 0, dekatLalu = -1;
+    let film = null, umurFilm = 0, umurLalu = -1, dekatLalu = -1;
     const FILM_X = [D.lapak[0].x, D.lapak.at(-1).x];
     const lembut = (t) => t * t * (3 - 2 * t);
     const antara = (q, a, b) => Math.max(0, Math.min(1, (q - a) / (b - a)));
@@ -456,23 +485,46 @@ const BAZAR = (() => {
         bola.visible = umur > 1.5 && (film !== null || pilih === null);
       }
       lalu = detik;
-      // Bayangan cukup diperbarui tiap tiga gambar supaya ringan di HP
-      render.shadowMap.needsUpdate = diam || ++hitung % 3 === 0;
+      // Di HP bayangan hanya dihitung ulang selama kampungnya masih berdiri
+      hitung++;
+      if (ringan) {
+        const berubah = Math.abs(umur - umurLalu) > 0.001 && umur < 4;
+        if (butuhBayang || (berubah && hitung % 2 === 0)) { render.shadowMap.needsUpdate = true; butuhBayang = berubah; umurLalu = umur; }
+      } else render.shadowMap.needsUpdate = diam || hitung % 3 === 0;
       render.render(dunia, kamera);
     }
-    function putaran(ms) { detik = ms / 1000; gambar(); jalan = requestAnimationFrame(putaran); }
+    // Kalau perangkatnya tetap berat, ketajaman diturunkan sedikit demi sedikit sampai lancar
+    let bingkai = 0, jumlah = 0, rataLalu = 0, tetap = false;
+    function jagaLancar(ms) {
+      if (tetap || ms > 250 || ++bingkai < 12) return;
+      jumlah += ms;
+      if (bingkai < 40) return;
+      const rata = jumlah / 29; bingkai = jumlah = 0;
+      if (rataLalu && rata > rataLalu * 0.93) { tetap = true; return; } // bukan ketajaman penyebabnya
+      if (rata < 21 || rasio <= 1) { rataLalu = 0; return; }
+      rataLalu = rata; rasio = Math.max(1, rasio * 0.8); render.setPixelRatio(rasio);
+    }
+    function putaran(ms) { jagaLancar(ms - detik * 1000); detik = ms / 1000; gambar(); jalan = requestAnimationFrame(putaran); }
     ukur();
     return {
       perbarui,
+      // Menyiapkan semua warna dan tulisan sebelum terlihat, supaya tidak tersendat saat pertama muncul
+      async panaskan() {
+        lipatan.forEach((l) => (l.obj.visible = true));
+        try { await render.compileAsync(dunia, kamera); } catch {}
+        if (jalan) return;
+        gambar(true); pandang.jarak = 74; umurFilm = 0; butuhBayang = true;
+      },
+      hitungGambar: () => render.info.render.calls,
       // Satu kanvas dipakai bergantian oleh halaman depan dan pop-up
       pindah(baru) {
         if (baru === wadah) return;
-        pantau.unobserve(wadah); wadah = baru; wadah.prepend(el); pantau.observe(wadah);
+        pantau.unobserve(wadah); wadah = baru; wadah.prepend(el); pantau.observe(wadah); butuhBayang = true; umurLalu = -1;
         tekan = sorot = null; seret = seretTuju = 0; ukur();
       },
       film(q) { film = q; if (q !== null) { el.style.cursor = q > 0.86 ? "pointer" : ""; if (!jalan) gambar(); } },
       mulai(ulang) { if (jalan) return; detik = lalu = performance.now() / 1000; if (ulang) mulai = detik + 0.05; tenang.matches ? gambar() : (jalan = requestAnimationFrame(putaran)); },
-      berhenti() { cancelAnimationFrame(jalan); jalan = 0; },
+      berhenti() { cancelAnimationFrame(jalan); jalan = bingkai = jumlah = 0; },
       segarkan() { if (!jalan) gambar(); },
       pilih(no) { seretTuju = 0; const t = tenda.find((k) => k.l.no === no); if (t) { t.sentak = detik; const b = Math.max(0, UJUNG - setengah()); jalur = Math.max(-b, Math.min(b, t.l.x)); } if (!jalan) gambar(); },
       rayakan() { tokohSemua.forEach((o) => (o.userData.rayakan = detik)); const t = tenda.find((k) => k.l.no === pilih); if (t) t.sentak = detik; },
@@ -753,16 +805,16 @@ const BAZAR = (() => {
   return {
     teksTombol,
     // Dipanggil gerak.js. q = 0 sampai 1 mengikuti gulir, tampak = apakah sedang terlihat.
-    film(wadah, q, tampak) {
+    film(wadah, q, tampak, muat) {
       layar = wadah; qFilm = q;
       const ganti = tampak !== tampakFilm; tampakFilm = tampak;
       if (!adegan) {
-        if (!memuatFilm) memuatFilm = siapkanAdegan(wadah).then(() => { adegan.perbarui(isian()); layar.classList.add("siap"); putarFilm(); })
+        if (!memuatFilm && (muat || tampak)) memuatFilm = siapkanAdegan(wadah).then(async () => { adegan.perbarui(isian()); if (!terbuka && !tampakFilm) await adegan.panaskan(); layar.classList.add("siap"); putarFilm(); })
           .catch((e) => { console.warn("Denah 3D tidak bisa dibuka:", e); layar.classList.add("gagal"); });
         return;
       }
       if (terbuka) return;
-      if (ganti) putarFilm(); else adegan.film(q);
+      if (ganti) putarFilm(); else if (tampak) adegan.film(q);
     },
     // Keterangan lapak terdekat saat kamera menyusuri tenda
     lapakDi(t) {
